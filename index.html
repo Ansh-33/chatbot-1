@@ -1,0 +1,716 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pulse AI Chat</title>
+    <style>
+        :root {
+            --bg: #f4efe4;
+            --panel: rgba(255, 250, 242, 0.84);
+            --panel-strong: rgba(255, 248, 238, 0.96);
+            --text: #1e1a17;
+            --muted: #6e6258;
+            --line: rgba(86, 67, 49, 0.15);
+            --accent: #dc5f33;
+            --accent-deep: #9b3418;
+            --accent-soft: #f5c4a4;
+            --user-bubble: #1f6d66;
+            --user-bubble-text: #f8fffd;
+            --bot-bubble: #fff8f1;
+            --bot-bubble-text: #241f1b;
+            --danger: #ad2e2e;
+            --shadow: 0 24px 60px rgba(61, 40, 24, 0.16);
+        }
+
+        body.dark-mode {
+            --bg: #181614;
+            --panel: rgba(35, 30, 26, 0.82);
+            --panel-strong: rgba(32, 27, 24, 0.94);
+            --text: #f5ede2;
+            --muted: #baaa9c;
+            --line: rgba(255, 234, 218, 0.12);
+            --accent: #ff8a57;
+            --accent-deep: #ffb089;
+            --accent-soft: rgba(255, 138, 87, 0.2);
+            --user-bubble: #2b8078;
+            --user-bubble-text: #f6fffd;
+            --bot-bubble: #2b2521;
+            --bot-bubble-text: #f6ede3;
+            --danger: #ff8c8c;
+            --shadow: 0 26px 70px rgba(0, 0, 0, 0.32);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(220, 95, 51, 0.22), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(31, 109, 102, 0.18), transparent 24%),
+                linear-gradient(135deg, #f6f1e8 0%, #efe2cf 42%, #f8f2eb 100%);
+            transition: background 0.35s ease, color 0.35s ease;
+        }
+
+        body.dark-mode {
+            background:
+                radial-gradient(circle at top left, rgba(255, 138, 87, 0.16), transparent 24%),
+                radial-gradient(circle at bottom right, rgba(43, 128, 120, 0.18), transparent 22%),
+                linear-gradient(135deg, #1a1715 0%, #201c19 40%, #131110 100%);
+        }
+
+        .shell {
+            width: min(1120px, calc(100vw - 32px));
+            margin: 24px auto;
+            display: grid;
+            grid-template-columns: 320px minmax(0, 1fr);
+            gap: 18px;
+        }
+
+        .sidebar,
+        .chat-panel {
+            background: var(--panel);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar {
+            border-radius: 28px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent-deep);
+            font-size: 12px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: clamp(2rem, 4vw, 3.4rem);
+            line-height: 0.95;
+            letter-spacing: -0.04em;
+        }
+
+        .brand p,
+        .panel-copy,
+        .hint-list li {
+            color: var(--muted);
+        }
+
+        .panel-copy {
+            margin: 0;
+            line-height: 1.55;
+        }
+
+        .control-group {
+            display: grid;
+            gap: 10px;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .control-card {
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 14px;
+            background: var(--panel-strong);
+        }
+
+        .control-card strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .control-card span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .chat-panel {
+            border-radius: 32px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 48px);
+        }
+
+        .chat-topbar {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+            margin-bottom: 18px;
+        }
+
+        .chat-topbar h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .chat-topbar p {
+            margin: 6px 0 0;
+            color: var(--muted);
+        }
+
+        .status-pill {
+            border-radius: 999px;
+            padding: 10px 14px;
+            font-size: 13px;
+            border: 1px solid var(--line);
+            background: var(--panel-strong);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .status-pill.error {
+            color: var(--danger);
+            border-color: rgba(173, 46, 46, 0.28);
+        }
+
+        #chatBox {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 4px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: min(78%, 620px);
+            padding: 14px 16px;
+            border-radius: 22px;
+            animation: riseIn 0.28s ease;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            box-shadow: 0 10px 24px rgba(44, 28, 16, 0.08);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            border-bottom-right-radius: 8px;
+            background: var(--user-bubble);
+            color: var(--user-bubble-text);
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            border-bottom-left-radius: 8px;
+            background: var(--bot-bubble);
+            color: var(--bot-bubble-text);
+            border: 1px solid var(--line);
+        }
+
+        .composer {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+            display: grid;
+            gap: 14px;
+        }
+
+        .composer textarea,
+        .secret-input,
+        .voice-select {
+            width: 100%;
+            border: 1px solid var(--line);
+            background: var(--panel-strong);
+            color: var(--text);
+            border-radius: 18px;
+            outline: none;
+        }
+
+        .composer textarea {
+            min-height: 96px;
+            max-height: 220px;
+            resize: none;
+            padding: 16px 18px;
+            font: inherit;
+            line-height: 1.5;
+        }
+
+        .secret-input,
+        .voice-select {
+            padding: 13px 14px;
+            font: inherit;
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        button {
+            appearance: none;
+            border: 0;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, var(--accent), #f19a5c);
+            color: #fff8f1;
+        }
+
+        .secondary-btn {
+            background: var(--panel-strong);
+            color: var(--text);
+            border: 1px solid var(--line);
+        }
+
+        .ghost-btn {
+            background: transparent;
+            color: var(--muted);
+            border: 1px dashed var(--line);
+        }
+
+        .hint-list {
+            margin: 0;
+            padding-left: 18px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .empty-state {
+            padding: 26px 22px;
+            border: 1px dashed var(--line);
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.22);
+            color: var(--muted);
+        }
+
+        @keyframes riseIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 940px) {
+            .shell {
+                grid-template-columns: 1fr;
+            }
+
+            .chat-panel {
+                min-height: 70vh;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 0 0 24px;
+            }
+
+            .shell {
+                width: min(100vw - 18px, 100%);
+                margin: 10px auto 18px;
+                gap: 12px;
+            }
+
+            .sidebar,
+            .chat-panel {
+                border-radius: 24px;
+                padding: 16px;
+            }
+
+            .chat-topbar {
+                flex-direction: column;
+            }
+
+            .status-pill {
+                white-space: normal;
+            }
+
+            .control-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .message {
+                max-width: 92%;
+            }
+
+            .button-row button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <aside class="sidebar">
+            <section class="brand">
+                <div class="eyebrow">Studio Build</div>
+                <h1>Pulse<br>AI Chat</h1>
+                <p class="panel-copy">A warmer, cleaner shell for your chatbot so it feels like a product instead of a rough prototype.</p>
+            </section>
+
+            <section class="control-group">
+                <div class="control-grid">
+                    <div class="control-card">
+                        <strong>Theme</strong>
+                        <span>Flip between light and dark modes.</span>
+                    </div>
+                    <div class="control-card">
+                        <strong>Voice</strong>
+                        <span>Replay or auto-speak responses.</span>
+                    </div>
+                    <div class="control-card">
+                        <strong>Mic</strong>
+                        <span>Use speech input when supported.</span>
+                    </div>
+                    <div class="control-card">
+                        <strong>API</strong>
+                        <span>Paste a browser key only if your .env is not working.</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="control-group">
+                <input id="apiKeyInput" class="secret-input" type="password" placeholder="Optional: paste OpenRouter API key">
+                <select id="voiceSelect" class="voice-select" onchange="changeVoice()">
+                    <option value="0">Default voice</option>
+                </select>
+                <div class="button-row">
+                    <button class="primary-btn" type="button" onclick="saveApiKey()">Save Key</button>
+                    <button class="secondary-btn" id="themeBtn" type="button" onclick="toggleTheme()">Theme</button>
+                </div>
+                <div class="button-row">
+                    <button class="secondary-btn" id="micBtn" type="button" onclick="startVoice()">Mic Start</button>
+                    <button class="secondary-btn" id="speakToggle" type="button" onclick="toggleSpeak()">Voice Off</button>
+                </div>
+                <div class="button-row">
+                    <button class="ghost-btn" type="button" onclick="stopSpeak()">Stop Voice</button>
+                    <button class="ghost-btn" type="button" onclick="reSpeak()">Replay</button>
+                </div>
+            </section>
+
+            <section>
+                <p class="panel-copy">Try prompts like:</p>
+                <ul class="hint-list">
+                    <li>"Summarize today’s plan in 3 bullet points."</li>
+                    <li>"Explain Python decorators like I’m new to coding."</li>
+                    <li>"Turn this rough idea into a product pitch."</li>
+                </ul>
+            </section>
+        </aside>
+
+        <section class="chat-panel">
+            <div class="chat-topbar">
+                <div>
+                    <h2>Conversation</h2>
+                    <p>Your current Flask + OpenRouter setup, just with a stronger front-end presence.</p>
+                </div>
+                <div id="statusMessage" class="status-pill">Ready when you are.</div>
+            </div>
+
+            <div id="chatBox">
+                <div class="empty-state" id="emptyState">
+                    Start with a message and the conversation will build here.
+                </div>
+            </div>
+
+            <div class="composer">
+                <textarea id="userInput" placeholder="Ask something sharp, messy, curious, or ambitious..." rows="1"></textarea>
+                <div class="button-row">
+                    <button id="sendBtn" class="primary-btn" type="button" onclick="senddata()">Send Message</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const textarea = document.getElementById("userInput");
+        const chatBox = document.getElementById("chatBox");
+        const sendBtn = document.getElementById("sendBtn");
+        const apiKeyInput = document.getElementById("apiKeyInput");
+        const statusMessage = document.getElementById("statusMessage");
+        const emptyState = document.getElementById("emptyState");
+        const micBtn = document.getElementById("micBtn");
+        const speakToggle = document.getElementById("speakToggle");
+        const themeBtn = document.getElementById("themeBtn");
+
+        let recognition = null;
+        let isListening = false;
+        let autoSpeak = false;
+        let lastSpokenText = "";
+        let voices = [];
+        let selectedVoice = null;
+        let isSpeaking = false;
+
+        function setStatus(message, isError = false) {
+            statusMessage.innerText = message;
+            statusMessage.classList.toggle("error", isError);
+        }
+
+        function saveApiKey() {
+            const value = apiKeyInput.value.trim();
+
+            if (!value) {
+                localStorage.removeItem("openrouter_api_key");
+                setStatus("Saved browser key cleared.");
+                return;
+            }
+
+            localStorage.setItem("openrouter_api_key", value);
+            setStatus("Browser key saved for this chatbot.");
+        }
+
+        function loadSavedApiKey() {
+            const savedKey = localStorage.getItem("openrouter_api_key") || "";
+            apiKeyInput.value = savedKey;
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle("dark-mode");
+            const theme = document.body.classList.contains("dark-mode") ? "dark" : "light";
+            localStorage.setItem("theme", theme);
+            themeBtn.innerText = theme === "dark" ? "Light Mode" : "Dark Mode";
+        }
+
+        function hydrateTheme() {
+            const savedTheme = localStorage.getItem("theme");
+            if (savedTheme === "dark") {
+                document.body.classList.add("dark-mode");
+            }
+
+            themeBtn.innerText = document.body.classList.contains("dark-mode") ? "Light Mode" : "Dark Mode";
+        }
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+
+            const speech = new SpeechSynthesisUtterance(text);
+            speech.lang = "en-US";
+
+            if (selectedVoice) {
+                speech.voice = selectedVoice;
+            }
+
+            speech.onstart = function() {
+                isSpeaking = true;
+            };
+
+            speech.onend = function() {
+                isSpeaking = false;
+            };
+
+            window.speechSynthesis.speak(speech);
+        }
+
+        function reSpeak() {
+            if (lastSpokenText) {
+                speak(lastSpokenText);
+            } else {
+                setStatus("No response to replay yet.", true);
+            }
+        }
+
+        function stopSpeak() {
+            window.speechSynthesis.cancel();
+            isSpeaking = false;
+            setStatus("Voice playback stopped.");
+        }
+
+        function startVoice() {
+            if (!("webkitSpeechRecognition" in window)) {
+                setStatus("Speech recognition is not supported in this browser.", true);
+                return;
+            }
+
+            if (!recognition) {
+                recognition = new webkitSpeechRecognition();
+
+                recognition.onresult = function(event) {
+                    const text = event.results[0][0].transcript;
+                    textarea.value = text;
+                    textarea.style.height = "auto";
+                    textarea.style.height = `${textarea.scrollHeight}px`;
+                };
+
+                recognition.onend = function() {
+                    isListening = false;
+                    micBtn.innerText = "Mic Start";
+                };
+            }
+
+            if (!isListening) {
+                recognition.start();
+                isListening = true;
+                micBtn.innerText = "Listening...";
+                setStatus("Listening for your voice...");
+            } else {
+                recognition.stop();
+                isListening = false;
+                micBtn.innerText = "Mic Start";
+                setStatus("Voice input stopped.");
+            }
+        }
+
+        function loadVoices() {
+            voices = speechSynthesis.getVoices();
+
+            const select = document.getElementById("voiceSelect");
+            select.innerHTML = "";
+
+            if (!voices.length) {
+                const option = document.createElement("option");
+                option.value = "0";
+                option.text = "System default voice";
+                select.appendChild(option);
+                selectedVoice = null;
+                return;
+            }
+
+            voices.forEach((voice, index) => {
+                const option = document.createElement("option");
+                option.value = index;
+                option.text = voice.name;
+                select.appendChild(option);
+            });
+
+            selectedVoice = voices[0];
+        }
+
+        speechSynthesis.onvoiceschanged = loadVoices;
+
+        function changeVoice() {
+            const index = document.getElementById("voiceSelect").value;
+            selectedVoice = voices[index] || null;
+        }
+
+        function toggleSpeak() {
+            autoSpeak = !autoSpeak;
+            speakToggle.innerText = autoSpeak ? "Voice On" : "Voice Off";
+            setStatus(autoSpeak ? "Replies will now auto-play." : "Auto-voice turned off.");
+        }
+
+        function appendMessage(role, text) {
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const message = document.createElement("div");
+            message.className = `message ${role}`;
+            message.innerText = text;
+            chatBox.appendChild(message);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return message;
+        }
+
+        textarea.addEventListener("input", function() {
+            this.style.height = "auto";
+            this.style.height = `${this.scrollHeight}px`;
+        });
+
+        textarea.addEventListener("keydown", function(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                senddata();
+            }
+        });
+
+        async function senddata() {
+            const input = textarea.value.trim();
+            if (!input) {
+                setStatus("Type a message before sending.", true);
+                return;
+            }
+
+            appendMessage("user", input);
+
+            textarea.value = "";
+            textarea.style.height = "auto";
+
+            const loadingMsg = appendMessage("ai", "Thinking...");
+            sendBtn.disabled = true;
+            setStatus("Sending your message...");
+
+            try {
+                const savedApiKey = localStorage.getItem("openrouter_api_key") || "";
+                const res = await fetch("/api", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-OpenRouter-Key": savedApiKey
+                    },
+                    body: JSON.stringify({ text: input, apiKey: savedApiKey })
+                });
+
+                const data = await res.json();
+                loadingMsg.innerText = data.reply || "No reply received.";
+                lastSpokenText = data.reply || "";
+
+                if (!res.ok) {
+                    setStatus(data.reply || "Request failed.", true);
+                    return;
+                }
+
+                setStatus("Response received.");
+
+                if (autoSpeak && lastSpokenText) {
+                    speak(lastSpokenText);
+                }
+            } catch (err) {
+                loadingMsg.innerText = "Error connecting to AI";
+                setStatus("Could not reach the Flask server.", true);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        hydrateTheme();
+        loadSavedApiKey();
+        loadVoices();
+    </script>
+ </body>
+</html>
